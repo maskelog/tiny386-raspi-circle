@@ -74,6 +74,73 @@ fpu = 0
 For rawdraw and SDL port:
 Press "Ctrl + ]" to grab/ungrab the keyboard and mouse. Press "Ctrl + [" to show/hide OSD (On Screen Display). In OSD mode, the floppy/CD-ROM disk can be changed on the fly.
 
+## Raspberry Pi Zero port
+Tiny386 can run directly on Raspberry Pi Zero 1 (and other Raspberry Pi models) without X11/SDL, using Linux framebuffer and evdev input.
+
+### Supported Devices
+- **Raspberry Pi Zero 1** (ARMv6, tested)
+- Raspberry Pi 1 (Model A/B/A+/B+)
+- Raspberry Pi Zero 2/2/3/4/5 (faster performance)
+
+### Build
+On Raspberry Pi (native build):
+```sh
+make prepare
+make raspi
+```
+
+Cross-compile from x86 PC:
+```sh
+# Install cross-compiler
+sudo apt-get install gcc-arm-linux-gnueabihf
+
+# Build
+make prepare
+make PLAT=raspi
+```
+
+### Run
+```sh
+# Copy files to Raspberry Pi
+scp tiny386_raspi bios.bin vgabios.bin raspi.ini pi@raspberrypi:~/
+
+# Run on Raspberry Pi (requires framebuffer access)
+sudo ./tiny386_raspi raspi.ini
+```
+
+**Note:** Must run with `sudo` for framebuffer and input device access. Works from console (tty) or SSH.
+
+### Configuration
+See `conf/raspi.ini` for sample configuration. Basic example:
+```ini
+[pc]
+bios = bios.bin
+vga_bios = vgabios.bin
+mem_size = 64M
+vga_mem_size = 4M
+hda = disk.img
+fda = boot.img
+cdb = cdrom.iso
+fill_cmos = 1
+
+[display]
+width = 720
+height = 480
+
+[cpu]
+gen = 4
+fpu = 1
+```
+
+### Tested Systems
+- ✅ FreeDOS 1.3 - boots successfully
+- ✅ Windows 95 OSR2 - DOS environment working
+- ✅ MS-DOS 6.22 - fully functional
+
+### Controls
+- Press **Ctrl+C** to exit
+- Keyboard and mouse input via evdev (automatic detection)
+
 ## ESP32 port
 Currently the only supported target is the JC3248W535 dev board. The supported ESP-IDF version is v5.2.x.
 
