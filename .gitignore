@@ -1,3 +1,19 @@
 *~
 *.o
 .depends
+
+# Raspberry Pi build
+tiny386_raspi
+raspi/*.o
+
+# Build artifacts
+*.bin
+*.img
+*.iso
+*.vhd
+*.inc
+out/
+build/
+bash.exe.stackdump
+linuxstart/*.bin
+linuxstart/*.out

@@ -1,6 +1,7 @@
 Q = @
 CC_ = gcc
 CC_win32 = i686-w64-mingw32-gcc
+CC_raspi = arm-linux-gnueabihf-gcc
 CC = ${CC_${PLAT}}
 HOSTCC = ${CC}
 
@@ -8,12 +9,22 @@ SDL_CONFIG = sdl-config
 SLIRP_INC =
 SLIRP_LIB = -lslirp
 
-CFLAGS = -I . -Wall -O3 -ffunction-sections -fdata-sections -g -Wl,--gc-sections ${SLIRP_INC}
-CFLAGS += -DI386_ENABLE_MMX -DI386_ENABLE_SSE
+CFLAGS_PLAT_ =
+CFLAGS_PLAT_raspi = -march=armv6zk -mfpu=vfp -mfloat-abi=hard -marm -DNO_SLIRP -DNO_ALSA
+
+OPT_LEVEL_ = -O3
+OPT_LEVEL_raspi = -O2
+CFLAGS = -I . -Wall ${OPT_LEVEL_${PLAT}} -ffunction-sections -fdata-sections -g -Wl,--gc-sections ${SLIRP_INC} ${CFLAGS_PLAT_${PLAT}}
+# MMX/SSE only for x86 builds
+CFLAGS_X86_ = -DI386_ENABLE_MMX -DI386_ENABLE_SSE
+CFLAGS_X86_win32 = -DI386_ENABLE_MMX -DI386_ENABLE_SSE
+CFLAGS_X86_raspi =
+CFLAGS += ${CFLAGS_X86_${PLAT}}
 CFLAGS_SDL = ${CFLAGS} `${SDL_CONFIG} --cflags`
 
 LDFLAGS_ =
 LDFLAGS_win32 = -mconsole
+LDFLAGS_raspi = -static
 LDFLAGS = ${LDFLAGS_${PLAT}}
 
 LIBS_ = -lm ${SLIRP_LIB}
@@ -28,6 +39,8 @@ LIBS_RAWDRAW_ = -lX11 -lasound ${LIBS}
 LIBS_RAWDRAW_win32 = -lgdi32 -lwinmm ${LIBS}
 LIBS_RAWDRAW = ${LIBS_RAWDRAW_${PLAT}}
 
+LIBS_RASPI = -lm -lpthread
+
 #USE_SDL = y/n
 USE_SDL = n
 
@@ -40,6 +53,7 @@ SUFF_RAWDRAW = ${SUFF_RAWDRAW_SDL_${USE_SDL}}
 
 PROGS_ = tiny386 tiny386_nosdl tiny386_kvm wifikbd initnet
 PROGS_win32 = tiny386 tiny386_nosdl wifikbd
+PROGS_raspi = tiny386_raspi
 PROGS = ${PROGS_${PLAT}}
 
 SRCS = ini.c i386.c fpu.c i8259.c i8254.c ide.c vga.c i8042.c misc.c fmopl.c adlib.c ne2000.c i8257.c sb16.c pcspk.c
@@ -50,7 +64,7 @@ SRCS += osd/microui.c osd/osd.c
 
 OBJS = ${SRCS:.c=.o}
 
-.PHONY: all clean dep prepare
+.PHONY: all clean dep prepare win32 raspi
 .SUFFIXES: .c
 .c.o:
 	@/bin/echo -e " \e[1;32mCC\e[0m\t\e[1;37m$<\e[0m \e[1;32m->\e[0m \e[1;37m$@\e[0m"
@@ -60,6 +74,9 @@ all: ${PROGS}
 
 win32:
 	make -C . PLAT=win32
+
+raspi:
+	make -C . PLAT=raspi
 
 clean:
 	rm -f ${OBJS} .depends ${PROGS}
@@ -100,6 +117,12 @@ wifikbd${SUFF_RAWDRAW}: rawdraw/wifikbd.c win32.c
 initnet: tools/initnet.c
 	@/bin/echo -e " \e[1;32mCCLD\e[0m\t\e[1;32m->\e[0m \e[1;37m$@\e[0m"
 	${Q}${CC} -o $@ $^$>
+
+# Raspberry Pi Zero (Linux framebuffer + evdev + ALSA)
+RASPI_SRCS = raspi/fb.c raspi/input.c
+tiny386_raspi: raspi/main.c pc.c ${RASPI_SRCS} ${OBJS}
+	@/bin/echo -e " \e[1;32mCCLD\e[0m\t\e[1;32m->\e[0m \e[1;37m$@\e[0m"
+	${Q}${CC} ${LDFLAGS} ${CFLAGS} -o $@ $^$> ${LIBS_RASPI}
 
 .depends: ${SRCS}
 	@/bin/echo -e " \e[1;32mDEP\e[0m\t\e[1;37m$^$>\e[0m \e[1;32m->\e[0m \e[1;37m$@\e[0m"

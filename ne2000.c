@@ -36,7 +36,7 @@
 #if defined(_WIN32)
 #include <winsock2.h>
 #endif
-#if !defined(__wasm__)
+#if !defined(__wasm__) && !defined(NO_SLIRP)
 //#define USE_TUNTAP
 #define USE_SLIRP
 #endif
