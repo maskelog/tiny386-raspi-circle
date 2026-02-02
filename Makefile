@@ -64,7 +64,7 @@ SRCS += osd/microui.c osd/osd.c
 
 OBJS = ${SRCS:.c=.o}
 
-.PHONY: all clean dep prepare win32 raspi
+.PHONY: all clean dep prepare win32 raspi circle
 .SUFFIXES: .c
 .c.o:
 	@/bin/echo -e " \e[1;32mCC\e[0m\t\e[1;37m$<\e[0m \e[1;32m->\e[0m \e[1;37m$@\e[0m"
@@ -77,6 +77,11 @@ win32:
 
 raspi:
 	make -C . PLAT=raspi
+
+# Circle bare metal port (Raspberry Pi Zero/1)
+# Prerequisites: lib/circle built with ./configure -r 1 && ./makeall
+circle:
+	$(MAKE) -C circle
 
 clean:
 	rm -f ${OBJS} .depends ${PROGS}
@@ -120,6 +125,14 @@ initnet: tools/initnet.c
 
 # Raspberry Pi Zero (Linux framebuffer + evdev + ALSA)
 RASPI_SRCS = raspi/fb.c raspi/input.c
+ifeq ($(PLAT),raspi)
+# Cross-compile: -DNO_ALSA, no audio.c
+LIBS_RASPI = -lm -lpthread
+else
+# Native build on Pi (make tiny386_raspi): ALSA audio enabled
+RASPI_SRCS += raspi/audio.c
+LIBS_RASPI = -lm -lpthread -lasound
+endif
 tiny386_raspi: raspi/main.c pc.c ${RASPI_SRCS} ${OBJS}
 	@/bin/echo -e " \e[1;32mCCLD\e[0m\t\e[1;32m->\e[0m \e[1;37m$@\e[0m"
 	${Q}${CC} ${LDFLAGS} ${CFLAGS} -o $@ $^$> ${LIBS_RASPI}
