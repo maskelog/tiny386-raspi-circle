@@ -17,3 +17,10 @@ build/
 bash.exe.stackdump
 linuxstart/*.bin
 linuxstart/*.out
+
+# Never commit local disk images or SD card staging
+disk.img
+circle_out/
+circle/kernel.elf
+circle/kernel.lst
+circle/kernel.map
